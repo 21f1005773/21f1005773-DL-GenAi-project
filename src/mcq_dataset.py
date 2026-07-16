@@ -1,0 +1,51 @@
+"""MCQ data formatting for AutoModelForMultipleChoice: each example becomes
+`num_choices` (prompt, option) pairs, tokenized side by side."""
+
+from dataclasses import dataclass
+from typing import Any
+
+import torch
+from transformers import PreTrainedTokenizerBase
+
+from utils import OPTION_COLUMNS
+
+LABEL_TO_INDEX = {label: i for i, label in enumerate(OPTION_COLUMNS)}
+
+
+def preprocess_mcq_batch(examples: dict, tokenizer: PreTrainedTokenizerBase,
+                          option_columns=OPTION_COLUMNS, max_length: int = 64) -> dict:
+    """Flatten (prompt, option) pairs across the batch, tokenize, then
+    reshape back to (batch_size, num_choices, seq_len) — the shape
+    AutoModelForMultipleChoice expects."""
+    num_choices = len(option_columns)
+    prompts = [[p] * num_choices for p in examples["prompt"]]
+    options = [[examples[c][i] for c in option_columns] for i in range(len(examples["prompt"]))]
+
+    flat_prompts = sum(prompts, [])
+    flat_options = sum(options, [])
+
+    tokenized = tokenizer(flat_prompts, flat_options, truncation=True, max_length=max_length, padding=False)
+    result = {k: [v[i:i + num_choices] for i in range(0, len(v), num_choices)] for k, v in tokenized.items()}
+    result["labels"] = [LABEL_TO_INDEX[a] for a in examples["answer"]]
+    return result
+
+
+@dataclass
+class MultipleChoiceCollator:
+    """Pads each example's `num_choices` sequences to a common length, then
+    stacks into (batch_size, num_choices, seq_len)."""
+    tokenizer: PreTrainedTokenizerBase
+
+    def __call__(self, features: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
+        labels = [f.pop("labels") for f in features]
+        num_choices = len(features[0]["input_ids"])
+
+        flattened = [
+            {k: v[i] for k, v in f.items()}
+            for f in features
+            for i in range(num_choices)
+        ]
+        batch = self.tokenizer.pad(flattened, padding=True, return_tensors="pt")
+        batch = {k: v.view(len(features), num_choices, -1) for k, v in batch.items()}
+        batch["labels"] = torch.tensor(labels, dtype=torch.long)
+        return batch
