@@ -1,7 +1,13 @@
 # DL & GenAI Project (tentative title)
 
 **Name:** _TODO_
-**ID:** _TODO_
+**ID:** 21f1005773
+
+| Platform | Identifier |
+|---|---|
+| GitHub repo | 21f1005773-dl-genai-project |
+| Kaggle notebook | DL-21f1005773-notebook-t22026 |
+| W&B project | 21f1005773-t22026 |
 
 Individual project for the Deep Learning & Generative AI course
 (Diploma Level, BS in Data Science and Applications). MCQ-style
