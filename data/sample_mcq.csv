@@ -1,0 +1,11 @@
+id,prompt,A,B,C,D,E,answer
+1,What is the powerhouse of the cell?,Nucleus,Mitochondria,Ribosome,Golgi apparatus,Lysosome,B
+2,Which gas do plants absorb from the atmosphere for photosynthesis?,Oxygen,Nitrogen,Carbon dioxide,Hydrogen,Helium,C
+3,What force keeps planets in orbit around the sun?,Magnetism,Gravity,Friction,Tension,Buoyancy,B
+4,Which particle carries a negative electric charge?,Proton,Neutron,Electron,Positron,Photon,C
+5,What is the chemical symbol for gold?,Ag,Fe,Au,Pb,Cu,C
+6,Which layer of the Earth is primarily liquid?,Crust,Inner core,Outer core,Mantle,Lithosphere,C
+7,What process converts glucose into energy without oxygen?,Photosynthesis,Fermentation,Respiration,Digestion,Osmosis,B
+8,,Not applicable,,,,,B
+9,What is the SI unit of electric current?,Volt,Ohm,Ampere,Watt,Joule,C
+10,Which organelle is responsible for protein synthesis?,Mitochondria,Ribosome,Nucleus,Vacuole,Chloroplast,B
