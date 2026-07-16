@@ -34,15 +34,23 @@ def encode(texts: list[str], tokenizer, model) -> np.ndarray:
     return pooled.numpy()
 
 
+def rank_options_by_text(query_text: str, option_texts: list[str], option_labels: list[str],
+                          tokenizer, model) -> list[str]:
+    """Rank arbitrary option labels by cosine similarity of their text to query_text."""
+    query_vec = encode([query_text], tokenizer, model)
+    option_vecs = encode(option_texts, tokenizer, model)
+    query_norm = query_vec / np.linalg.norm(query_vec, axis=1, keepdims=True)
+    option_norm = option_vecs / np.linalg.norm(option_vecs, axis=1, keepdims=True)
+    sims = (query_norm @ option_norm.T)[0]
+    order = np.argsort(sims)[::-1]
+    return [option_labels[i] for i in order]
+
+
 def rank_options_transformer(row, tokenizer, model, option_columns=OPTION_COLUMNS) -> list[str]:
     """Rank options by cosine similarity of transformer embeddings to the prompt."""
-    prompt_vec = encode([row["prompt"]], tokenizer, model)
-    option_vecs = encode([row[c] for c in option_columns], tokenizer, model)
-    prompt_norm = prompt_vec / np.linalg.norm(prompt_vec, axis=1, keepdims=True)
-    option_norm = option_vecs / np.linalg.norm(option_vecs, axis=1, keepdims=True)
-    sims = (prompt_norm @ option_norm.T)[0]
-    order = np.argsort(sims)[::-1]
-    return [option_columns[i] for i in order]
+    return rank_options_by_text(
+        row["prompt"], [row[c] for c in option_columns], option_columns, tokenizer, model
+    )
 
 
 def load_zero_shot_classifier(model_name: str = "typeform/distilbert-base-uncased-mnli"):

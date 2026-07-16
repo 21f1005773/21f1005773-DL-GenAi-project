@@ -9,6 +9,7 @@ wandb/
 data/*
 !data/.gitkeep
 !data/sample_mcq.csv
+!data/knowledge_base.csv
 
 models/*
 !models/.gitkeep
