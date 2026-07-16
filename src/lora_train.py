@@ -7,10 +7,10 @@ from transformers import AutoModelForMultipleChoice
 from utils import OPTION_COLUMNS
 
 
-def build_lora_model(model_name: str = "distilbert-base-uncased", r: int = 8,
+def build_lora_model(model_name: str = "bert-base-uncased", r: int = 8,
                       lora_alpha: int = 16, lora_dropout: float = 0.1):
     """Wrap a pretrained multiple-choice model with LoRA adapters on the
-    attention projections, freezing all base weights.
+    attention query/value projections, freezing all base weights.
 
     LoRA fine-tunes two small low-rank matrices per target layer instead of
     the full weight matrix, so far less GPU memory and far fewer trainable
@@ -19,11 +19,12 @@ def build_lora_model(model_name: str = "distilbert-base-uncased", r: int = 8,
     """
     base_model = AutoModelForMultipleChoice.from_pretrained(model_name)
     lora_config = LoraConfig(
-        task_type=TaskType.FEATURE_EXTRACTION,
+        task_type=TaskType.SEQ_CLS,
         r=r,
         lora_alpha=lora_alpha,
         lora_dropout=lora_dropout,
-        target_modules=["q_lin", "v_lin"],
+        target_modules=["query", "value"],
+        bias="none",
     )
     return get_peft_model(base_model, lora_config)
 

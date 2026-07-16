@@ -14,5 +14,7 @@ data/*
 models/*
 !models/.gitkeep
 
+smart-mcq-solver-challenge/
+
 .claude/
 ~$*.docx

@@ -1,5 +1,6 @@
 """MCQ data formatting for AutoModelForMultipleChoice: each example becomes
-`num_choices` (prompt, option) pairs, tokenized side by side."""
+`num_choices` `str(prompt) + " [SEP] " + str(option)` strings, tokenized
+side by side."""
 
 from dataclasses import dataclass
 from typing import Any
@@ -12,19 +13,27 @@ from utils import OPTION_COLUMNS
 LABEL_TO_INDEX = {label: i for i, label in enumerate(OPTION_COLUMNS)}
 
 
+def format_choices(row: dict, option_columns=OPTION_COLUMNS) -> list[str]:
+    """One row -> `num_choices` formatted strings:
+    `str(prompt) + " [SEP] " + str(option)`."""
+    return [str(row["prompt"]) + " [SEP] " + str(row[c]) for c in option_columns]
+
+
 def preprocess_mcq_batch(examples: dict, tokenizer: PreTrainedTokenizerBase,
-                          option_columns=OPTION_COLUMNS, max_length: int = 64) -> dict:
-    """Flatten (prompt, option) pairs across the batch, tokenize, then
-    reshape back to (batch_size, num_choices, seq_len) — the shape
-    AutoModelForMultipleChoice expects."""
+                          option_columns=OPTION_COLUMNS, max_length: int = 128) -> dict:
+    """Flatten `str(prompt) + " [SEP] " + str(option)` strings across the
+    batch, tokenize to a fixed length, then reshape back to
+    (batch_size, num_choices, seq_len) — the shape AutoModelForMultipleChoice
+    expects."""
     num_choices = len(option_columns)
-    prompts = [[p] * num_choices for p in examples["prompt"]]
-    options = [[examples[c][i] for c in option_columns] for i in range(len(examples["prompt"]))]
+    num_rows = len(examples["prompt"])
+    flat_inputs = [
+        format_choices({k: examples[k][i] for k in ["prompt", *option_columns]}, option_columns)[j]
+        for i in range(num_rows)
+        for j in range(num_choices)
+    ]
 
-    flat_prompts = sum(prompts, [])
-    flat_options = sum(options, [])
-
-    tokenized = tokenizer(flat_prompts, flat_options, truncation=True, max_length=max_length, padding=False)
+    tokenized = tokenizer(flat_inputs, padding="max_length", truncation=True, max_length=max_length)
     result = {k: [v[i:i + num_choices] for i in range(0, len(v), num_choices)] for k, v in tokenized.items()}
     result["labels"] = [LABEL_TO_INDEX[a] for a in examples["answer"]]
     return result
@@ -32,8 +41,8 @@ def preprocess_mcq_batch(examples: dict, tokenizer: PreTrainedTokenizerBase,
 
 @dataclass
 class MultipleChoiceCollator:
-    """Pads each example's `num_choices` sequences to a common length, then
-    stacks into (batch_size, num_choices, seq_len)."""
+    """Stacks each example's `num_choices` (already fixed-length) sequences
+    into (batch_size, num_choices, seq_len)."""
     tokenizer: PreTrainedTokenizerBase
 
     def __call__(self, features: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
